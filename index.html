@@ -656,29 +656,22 @@
         db = getFirestore(app);
         auth = getAuth(app);
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        fbUser = auth.currentUser;
-        if (!fbUser) return;
-
-        // Expose Firestore helpers ke global window
+        // Langsung akses Firestore tanpa Sign-in / Anonymous Auth
+        // (Pastikan Firestore Rules di Firebase Console mengizinkan read/write)
         window.fbSaveMaster = async (item) => {
-          if (!fbUser) return;
+          if (!db) return;
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'masterCrew', item.id), item);
         };
         window.fbDeleteMaster = async (id) => {
-          if (!fbUser) return;
+          if (!db) return;
           await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'masterCrew', id));
         };
         window.fbSaveEvent = async (ev) => {
-          if (!fbUser) return;
+          if (!db) return;
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), ev);
         };
         window.fbDeleteEvent = async (id) => {
-          if (!fbUser) return;
+          if (!db) return;
           await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', id));
         };
 

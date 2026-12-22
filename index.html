@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Simplemice Fee Calculator</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Simplemice Fee" />
+  <meta name="theme-color" content="#FF6B2B" />
+
+  <!-- Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            appbg: '#F4F6F8',
+            slatecta: {
+              DEFAULT: '#3C4D65',
+              hover: '#2E3D52',
+            },
+            calfo: {
+              light: '#FF914D',
+              DEFAULT: '#FF6B2B',
+              deep: '#FF5A1F',
+            }
+          },
+          boxShadow: {
+            soft: '0 8px 24px -6px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03)',
+            pill: '0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06)',
+            hero: '0 14px 30px -10px rgba(255, 90, 31, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    html, body {
+      background-color: #F4F6F8;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(135deg, #FF914D 0%, #FF6B2B 52%, #FF5A1F 100%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Smooth accordion */
+    .accordion-body {
+      transition: max-height 0.25s ease, opacity 0.2s ease;
+      overflow: hidden;
+    }
+
+    /* Toast animation */
+    @keyframes slideDown {
+      from { transform: translate(-50%, -120%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter { animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Sheet animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Desktop / Web View Overrides */
+    body.web-view #app-shell {
+      max-width: 72rem; /* max-w-6xl */
+    }
+    body.web-view #desktop-tabs {
+      display: inline-flex;
+    }
+    body.web-view #floating-bottom-nav {
+      display: none;
+    }
+    body.web-view main {
+      padding-bottom: 3rem;
+    }
+    body.web-view #hitung-grid {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    body.web-view #hitung-left {
+      position: sticky;
+      top: 5.5rem;
+    }
+    body.web-view #event-crew-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    body.web-view #event-crew-list > * {
+      margin-top: 0 !important;
+    }
+    body.web-view #master-crew-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    body.web-view #master-crew-list > * {
+      margin-top: 0 !important;
+    }
+    body.web-view #history-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    body.web-view #history-list > * {
+      margin-top: 0 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#EBF0F4]">
+
+  <!-- App Container (Mobile max-w-md by default, expands in Web View) -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-[#F4F6F8] relative flex flex-col shadow-xl transition-all duration-300">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden pointer-events-none w-[90%] max-w-sm">
+      <div class="bg-[#1E293B] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3">
+        <span id="toast-icon" class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0"></span>
+        <p id="toast-msg" class="text-xs font-medium leading-snug"></p>
+      </div>
+    </div>
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[#F4F6F8]/90 backdrop-blur-md border-b border-[#E5E7EB]/80 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-2xl hero-gradient flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="calculator" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold text-slate-900 leading-none truncate">Simplemice</h1>
+          <p class="text-[11px] font-semibold text-[#FF6B2B] mt-0.5 truncate">Fee Calculator</p>
+        </div>
+      </div>
+
+      <!-- Desktop Inline Tabs (shown in Web View) -->
+      <div id="desktop-tabs" class="hidden items-center gap-1.5 bg-white border border-[#E5E7EB] p-1 rounded-full shadow-sm">
+        <button type="button" onclick="switchTab('history')" id="dtab-history" class="px-4 py-1.5 rounded-full text-xs font-bold transition bg-[#FF6B2B] text-white">
+          Event
+        </button>
+        <button type="button" onclick="createNewEvent()" title="Tambah Event Baru"
+          class="w-8 h-8 rounded-full hero-gradient text-white shadow-sm hover:opacity-95 active:scale-95 transition flex items-center justify-center">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.75]"></i>
+        </button>
+        <button type="button" onclick="switchTab('crew')" id="dtab-crew" class="px-4 py-1.5 rounded-full text-xs font-semibold transition text-slate-500 hover:text-slate-800">
+          Crew
+        </button>
+      </div>
+
+      <!-- View Mode Toggle Pill -->
+      <button type="button" onclick="toggleViewMode()" id="view-toggle-btn"
+        class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E5E7EB] text-slate-700 px-3 py-1.5 rounded-full text-[11px] font-bold shadow-sm active:scale-95 transition shrink-0">
+        <span id="view-toggle-icon"><i data-lucide="monitor" class="w-3.5 h-3.5 text-[#FF6B2B]"></i></span>
+        <span id="view-toggle-label">Web View</span>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 pt-4 pb-28">
+
+      <!-- =============================================================== -->
+      <!-- TAB 1: HITUNG FEE EVENT                                         -->
+      <!-- =============================================================== -->
+      <section id="tab-hitung" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="switchTab('history')"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-white border border-[#E5E7EB] px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            Daftar Event
+          </button>
+          <span class="text-[11px] font-semibold text-slate-400">Hitung Fee Event</span>
+        </div>
+
+        <div id="hitung-grid" class="space-y-4">
+
+          <!-- Left Column (Hero Summary + Global Event Setting) -->
+          <div id="hitung-left" class="space-y-4">
+
+            <!-- Calfo-Inspired Vibrant Orange Hero Summary Card -->
+            <div class="hero-gradient rounded-3xl p-5 text-white shadow-hero relative overflow-hidden">
+              <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/15 blur-xl pointer-events-none"></div>
+              <div class="absolute -left-10 -bottom-10 w-32 h-32 rounded-full bg-white/10 blur-lg pointer-events-none"></div>
+
+              <div class="relative z-10">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                      <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                      Event Aktif
+                    </span>
+                    <h2 id="hero-event-name" class="text-sm font-bold text-white/95 mt-2 truncate">Gathering Enterprise</h2>
+                  </div>
+                  <span id="hero-crew-badge" class="bg-white/20 backdrop-blur-sm text-white text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 tabular-nums">
+                    0 Kru
+                  </span>
+                </div>
+
+                <div class="mt-3">
+                  <p class="text-[11px] font-medium text-white/80 uppercase tracking-wider">Grand Total Fee</p>
+                  <p id="hero-grand-total" class="text-3xl font-extrabold tracking-tight tabular-nums leading-tight mt-0.5">
+                    Rp 0
+                  </p>
+                </div>
+
+                <!-- Mini Breakdown Cards -->
+                <div class="grid grid-cols-3 gap-2 mt-4">
+                  <div class="bg-white/18 backdrop-blur-md rounded-2xl p-2.5 border border-white/20" style="background: rgba(255,255,255,0.18);">
+                    <p class="text-[10px] font-medium text-white/80">Harian</p>
+                    <p id="hero-sum-harian" class="text-xs font-extrabold tabular-nums mt-0.5 truncate">Rp 0</p>
+                  </div>
+                  <div class="bg-white/18 backdrop-blur-md rounded-2xl p-2.5 border border-white/20" style="background: rgba(255,255,255,0.18);">
+                    <p class="text-[10px] font-medium text-white/80">Lumpsum</p>
+                    <p id="hero-sum-lumpsum" class="text-xs font-extrabold tabular-nums mt-0.5 truncate">Rp 0</p>
+                  </div>
+                  <div class="bg-white/18 backdrop-blur-md rounded-2xl p-2.5 border border-white/20" style="background: rgba(255,255,255,0.18);">
+                    <p class="text-[10px] font-medium text-white/80">Loading</p>
+                    <p id="hero-sum-loading" class="text-xs font-extrabold tabular-nums mt-0.5 truncate">Rp 0</p>
+                  </div>
+                </div>
+
+                <!-- Hero Action Buttons -->
+                <div class="grid grid-cols-3 gap-2 mt-4">
+                  <button type="button" onclick="saveCurrentEvent()"
+                    class="bg-white text-slate-800 hover:bg-slate-50 font-bold text-xs py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5 text-[#FF6B2B]"></i>
+                    Simpan
+                  </button>
+                  <button type="button" onclick="exportCSV()"
+                    class="bg-white text-slate-800 hover:bg-slate-50 font-bold text-xs py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-[#3B82F6]"></i>
+                    CSV
+                  </button>
+                  <button type="button" onclick="openWARekapModal()"
+                    class="bg-[#3C4D65] hover:bg-[#2E3D52] text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-300"></i>
+                    Rekap WA
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Global Event Settings Card (NO default harian/lumpsum fields) -->
+            <div class="bg-white border border-[#E5E7EB] rounded-3xl shadow-soft overflow-hidden">
+              <button type="button" onclick="toggleSettings()" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/70 transition">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-orange-50 text-[#FF6B2B] flex items-center justify-center">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Setting Event</h3>
+                    <p id="settings-summary-text" class="text-[11px] text-slate-500">2 hari • Loading Rp 100.000</p>
+                  </div>
+                </div>
+                <i id="settings-chevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 rotate-180"></i>
+              </button>
+
+              <div id="settings-body" class="accordion-body border-t border-slate-100 px-5 py-4 space-y-3" style="max-height: 460px; opacity: 1;">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Event</label>
+                  <input type="text" id="ev-name" oninput="onEventMetaChange()" placeholder="Contoh: Gathering Enterprise 2026"
+                    class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] transition" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal</label>
+                    <input type="date" id="ev-date" onchange="onEventMetaChange()"
+                      class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] transition" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Default Durasi (Hari)</label>
+                    <input type="text" inputmode="decimal" id="ev-days" oninput="onEventDaysInput(this)" placeholder="2,5"
+                      class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] transition" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Default Fee Loading</label>
+                  <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                    <input type="text" inputmode="numeric" id="ev-loading" oninput="onEventLoadingInput(this)" placeholder="100.000"
+                      class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl pl-9 pr-3.5 py-2.5 text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] transition" />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                  <button type="button" onclick="applyEventDefaultsToAll()"
+                    class="text-[11px] font-bold text-[#FF6B2B] hover:text-[#FF5A1F] bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    Terapkan Hari & Loading ke Semua
+                  </button>
+                  <button type="button" onclick="confirmResetEvent()"
+                    class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 px-2 py-1 transition">
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div> <!-- End #hitung-left -->
+
+          <!-- Right Column (Event Crew Cards) -->
+          <div id="hitung-right" class="space-y-3">
+            <div class="flex items-center justify-between pt-1">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Daftar Kru Event</h3>
+                <p class="text-[11px] text-slate-500"><span id="event-crew-count">0</span> kru terhitung • Extra: <span id="hero-sum-extra" class="font-semibold text-slate-700">Rp 0</span></p>
+              </div>
+              <button type="button" onclick="openPickerModal()"
+                class="bg-[#3C4D65] hover:bg-[#2E3D52] text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                Tambah Kru
+              </button>
+            </div>
+
+            <div id="event-crew-list" class="space-y-3">
+              <!-- Crew cards injected via JS -->
+            </div>
+
+            <div id="event-crew-empty" class="hidden bg-white border border-[#E5E7EB] rounded-3xl p-8 text-center shadow-soft">
+              <div class="w-12 h-12 rounded-2xl bg-orange-50 text-[#FF6B2B] mx-auto flex items-center justify-center mb-3">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-800">Belum ada kru di event ini</p>
+              <p class="text-xs text-slate-500 mt-1 mb-4">Tap tombol "+ Tambah Kru" untuk memilih dari Master Crew.</p>
+              <button type="button" onclick="openPickerModal()"
+                class="bg-[#3C4D65] hover:bg-[#2E3D52] text-white text-xs font-bold px-5 py-2.5 rounded-2xl transition">
+                Pilih Kru Sekarang
+              </button>
+            </div>
+          </div> <!-- End #hitung-right -->
+
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2: MASTER CREW                                              -->
+      <!-- =============================================================== -->
+      <section id="tab-crew" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Master Crew</h2>
+            <p class="text-xs text-slate-500">Atur standar fee Harian & Lumpsum per kru</p>
+          </div>
+          <button type="button" onclick="openMasterModal()"
+            class="bg-[#3C4D65] hover:bg-[#2E3D52] text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1.5 shrink-0">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            Tambah
+          </button>
+        </div>
+
+        <input type="text" id="master-search" oninput="renderMasterCrew()" placeholder="Cari nama atau role kru..."
+          class="w-full bg-white border border-[#E5E7EB] rounded-2xl px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+
+        <div id="master-crew-list" class="space-y-3">
+          <!-- Master crew cards injected via JS -->
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3: EVENT (RIWAYAT EVENT)                                    -->
+      <!-- =============================================================== -->
+      <section id="tab-history" class="space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Daftar Event</h2>
+            <p class="text-xs text-slate-500">Pilih event atau tekan + untuk membuat baru</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleHistorySelectMode()" id="btn-toggle-select"
+              class="bg-white hover:bg-slate-50 border border-[#E5E7EB] text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+              <i data-lucide="check-square" class="w-4 h-4 text-[#FF6B2B]"></i>
+              <span id="btn-toggle-select-label">Pilih</span>
+            </button>
+            <button type="button" onclick="createNewEvent()"
+              class="bg-[#3C4D65] hover:bg-[#2E3D52] text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Event Baru
+            </button>
+          </div>
+        </div>
+
+        <!-- Multi-Select Action Bar (shown when select mode is active) -->
+        <div id="history-select-bar" class="hidden bg-white border border-[#E5E7EB] rounded-3xl p-3.5 shadow-soft flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-[#F8FAFC] border border-[#E5E7EB] px-3 py-1.5 rounded-xl">
+              <input type="checkbox" id="history-select-all" onchange="toggleSelectAllHistory(this.checked)"
+                class="w-4 h-4 accent-[#FF6B2B] rounded" />
+              <span class="text-xs font-bold text-slate-700">Semua</span>
+            </label>
+            <span class="text-xs font-bold text-slate-600"><span id="selected-events-count" class="text-[#FF6B2B]">0</span> dipilih</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="exportSelectedEventsCSV()"
+              class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl active:scale-95 transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#3B82F6]"></i>
+              CSV
+            </button>
+            <button type="button" onclick="openSelectedEventsWA()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl active:scale-95 transition flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              Share WA
+            </button>
+          </div>
+        </div>
+
+        <div id="history-list" class="space-y-3">
+          <!-- History cards injected via JS -->
+        </div>
+
+        <div id="history-empty" class="hidden bg-white border border-[#E5E7EB] rounded-3xl p-8 text-center shadow-soft">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+            <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-bold text-slate-800">Belum ada event tersimpan</p>
+          <p class="text-xs text-slate-500 mt-1">Tekan tombol <b>+</b> di tengah bawah untuk mulai hitung fee event baru.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating White Pill Bottom Navigation (Mobile View) -->
+    <nav id="floating-bottom-nav" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[88%] max-w-xs bg-white/95 backdrop-blur-md border border-[#E5E7EB] rounded-full shadow-pill p-1.5 flex items-center justify-between gap-2 z-40">
+      <button type="button" onclick="switchTab('history')" id="nav-history"
+        class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-full text-xs font-bold transition bg-[#FF6B2B] text-white">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        <span>Event</span>
+      </button>
+
+      <!-- Center Oversized Add Event Button -->
+      <button type="button" onclick="createNewEvent()" aria-label="Tambah Event Baru"
+        class="w-14 h-14 -my-5 rounded-full hero-gradient text-white shadow-hero border-4 border-[#F4F6F8] flex items-center justify-center shrink-0 active:scale-95 transition hover:opacity-95">
+        <i data-lucide="plus" class="w-6 h-6 stroke-[2.75]"></i>
+      </button>
+
+      <button type="button" onclick="switchTab('crew')" id="nav-crew"
+        class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-full text-xs font-semibold transition text-slate-500 hover:text-slate-800">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>Crew</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 1: MULTI-SELECT CREW PICKER                                 -->
+  <!-- ================================================================= -->
+  <div id="modal-picker" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Pilih Kru Event</h3>
+          <p class="text-[11px] text-slate-500">Otomatis mengambil standar fee dari Master Crew</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-picker')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <input type="text" id="picker-search" oninput="renderPicker()" placeholder="Cari nama atau role..."
+        class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] mb-3" />
+
+      <div id="picker-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 mb-4 pr-0.5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <button type="button" onclick="confirmAddPickedCrew()"
+        class="w-full bg-[#3C4D65] hover:bg-[#2E3D52] text-white font-bold text-sm py-3.5 rounded-2xl shadow-sm active:scale-[0.98] transition">
+        Tambahkan Kru (<span id="picker-count">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 2: TAMBAH / EDIT MASTER CREW                                -->
+  <!-- ================================================================= -->
+  <div id="modal-master" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="master-modal-title" class="text-base font-extrabold text-slate-900">Tambah Kru Baru</h3>
+        <button type="button" onclick="closeModal('modal-master')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="mc-id" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+          <input type="text" id="mc-name" placeholder="Contoh: Rista"
+            class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Role Default *</label>
+          <input type="text" id="mc-role" placeholder="Contoh: LO, Stage Manager, Dokumentasi"
+            class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp (Opsional)</label>
+          <input type="tel" id="mc-phone" placeholder="0812xxxx atau 62812xxxx"
+            class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+        </div>
+
+        <div class="grid grid-cols-12 gap-2.5 pt-1">
+          <div class="col-span-5">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipe Default</label>
+            <select id="mc-type"
+              class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]">
+              <option value="harian">Harian</option>
+              <option value="lumpsum">Lumpsum</option>
+            </select>
+          </div>
+          <div class="col-span-7">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Standar Fee Harian *</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+              <input type="text" inputmode="numeric" id="mc-fee-daily" oninput="formatCurrencyInput(this, false)" placeholder="350.000"
+                class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl pl-8 pr-3 py-2.5 text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Standar Fee Lumpsum (Per Event) *</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+            <input type="text" inputmode="numeric" id="mc-fee-lumpsum" oninput="formatCurrencyInput(this, false)" placeholder="1.000.000"
+              class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl pl-8 pr-3 py-2.5 text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 mt-5">
+        <button type="button" onclick="closeModal('modal-master')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 rounded-2xl transition">
+          Batal
+        </button>
+        <button type="button" onclick="saveMasterCrew()" class="flex-1 bg-[#3C4D65] hover:bg-[#2E3D52] text-white font-bold text-sm py-3 rounded-2xl transition">
+          Simpan Kru
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 3: REKAP WHATSAPP INTERNAL                                  -->
+  <!-- ================================================================= -->
+  <div id="modal-wa" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Rekap Fee (WhatsApp)</h3>
+          <p class="text-[11px] text-slate-500">Siap dikirim ke Finance atau grup internal</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-wa')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <textarea id="wa-rekap-text" readonly rows="12"
+        class="w-full flex-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl p-3.5 text-xs text-slate-800 font-mono leading-relaxed focus:outline-none mb-4 resize-none"></textarea>
+
+      <div class="flex gap-2.5">
+        <button type="button" onclick="copyWARekap()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm py-3 rounded-2xl transition flex items-center justify-center gap-2">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          Copy Teks
+        </button>
+        <button type="button" onclick="sendWARekap()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-2xl transition flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          Kirim WA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 4: CUSTOM CONFIRM DIALOG                                    -->
+  <!-- ================================================================= -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl text-center border border-[#E5E7EB]">
+      <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-500 mx-auto flex items-center justify-center mb-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <h4 id="confirm-title" class="text-sm font-extrabold text-slate-900">Konfirmasi</h4>
+      <p id="confirm-desc" class="text-xs text-slate-500 mt-1 mb-5"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-2xl">Batal</button>
+        <button type="button" id="confirm-ok-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 rounded-2xl">Ya, Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Ganti dengan firebaseConfig milikmu saat di-host di GitHub Pages
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'simplemice-fee-app';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "AIzaSyCs7cNtRyW2oO4ZE4lZ63qwzdCO8_D9d_8",
+          authDomain: "hitung-fee.firebaseapp.com",
+          projectId: "hitung-fee",
+          storageBucket: "hitung-fee.firebasestorage.app",
+          messagingSenderId: "395214606493",
+          appId: "1:395214606493:web:db68131dc6a5278d0e4474"
+        };
+
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+
+    async function initFirebase() {
+      if (!firebaseConfig || firebaseConfig.apiKey === "YOUR_API_KEY") {
+        console.warn("Firebase belum dikonfigurasi. Aplikasi berjalan dalam mode lokal.");
+        return;
+      }
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        fbUser = auth.currentUser;
+        if (!fbUser) return;
+
+        // Expose Firestore helpers ke global window
+        window.fbSaveMaster = async (item) => {
+          if (!fbUser) return;
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'masterCrew', item.id), item);
+        };
+        window.fbDeleteMaster = async (id) => {
+          if (!fbUser) return;
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'masterCrew', id));
+        };
+        window.fbSaveEvent = async (ev) => {
+          if (!fbUser) return;
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), ev);
+        };
+        window.fbDeleteEvent = async (id) => {
+          if (!fbUser) return;
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', id));
+        };
+
+        // Real-time Listener: Master Crew
+        const masterCol = collection(db, 'artifacts', appId, 'public', 'data', 'masterCrew');
+        onSnapshot(masterCol, (snap) => {
+          if (snap.empty) return;
+          const items = [];
+          snap.forEach(d => items.push(d.data()));
+          items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          window.onFirebaseMasterUpdate && window.onFirebaseMasterUpdate(items);
+        }, (err) => console.error("MasterCrew snapshot error:", err));
+
+        // Real-time Listener: Events
+        const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
+        onSnapshot(eventsCol, (snap) => {
+          if (snap.empty) return;
+          const items = [];
+          snap.forEach(d => items.push(d.data()));
+          items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          window.onFirebaseEventsUpdate && window.onFirebaseEventsUpdate(items);
+        }, (err) => console.error("Events snapshot error:", err));
+
+      } catch (err) {
+        console.error("Gagal inisialisasi Firebase:", err);
+      }
+    }
+
+    initFirebase();
+  </script>
+
+  <script>
+    // =========================================================================
+    // STORAGE KEYS & DUMMY DATA
+    // =========================================================================
+    const KEYS = {
+      MASTER: 'sm_calfo_master_v1',
+      ACTIVE: 'sm_calfo_active_v1',
+      HISTORY: 'sm_calfo_history_v1',
+      VIEW_MODE: 'sm_calfo_viewmode_v1'
+    };
+
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    const DEFAULT_MASTER_CREW = [
+      { id: 'c1', name: 'Beza', role: 'Stage Manager', phone: '6281234567801', defaultType: 'lumpsum', defaultDailyFee: 450000, defaultLumpsumFee: 1000000 },
+      { id: 'c2', name: 'Ivan', role: 'Sound Engineer', phone: '6281234567802', defaultType: 'lumpsum', defaultDailyFee: 450000, defaultLumpsumFee: 1000000 },
+      { id: 'c3', name: 'Yayuk', role: 'LO', phone: '6281234567803', defaultType: 'harian', defaultDailyFee: 350000, defaultLumpsumFee: 750000 },
+      { id: 'c4', name: 'Thoriq', role: 'Runner', phone: '6281234567804', defaultType: 'harian', defaultDailyFee: 350000, defaultLumpsumFee: 700000 },
+      { id: 'c5', name: 'Tiana', role: 'Dokumentasi', phone: '6281234567805', defaultType: 'harian', defaultDailyFee: 350000, defaultLumpsumFee: 800000 },
+      { id: 'c6', name: 'Rista', role: 'LO Coordinator', phone: '6281234567806', defaultType: 'harian', defaultDailyFee: 400000, defaultLumpsumFee: 900000 }
+    ];
+
+    const DEFAULT_ACTIVE_EVENT = {
+      id: 'ev_demo_01',
+      name: 'Gathering Enterprise',
+      date: todayISO(),
+      defaultDays: 2,
+      defaultLoading: 100000,
+      crews: [
+        {
+          id: 'ec_1', masterId: 'c1', name: 'Beza', role: 'Stage Manager', phone: '6281234567801',
+          feeType: 'lumpsum', feeNominal: 1000000, defaultDailyFee: 450000, defaultLumpsumFee: 1000000, days: 2, hasLoading: true, loadingRate: 100000, adjustment: 0, note: ''
+        },
+        {
+          id: 'ec_2', masterId: 'c3', name: 'Yayuk', role: 'LO', phone: '6281234567803',
+          feeType: 'harian', feeNominal: 350000, defaultDailyFee: 350000, defaultLumpsumFee: 750000, days: 2, hasLoading: true, loadingRate: 100000, adjustment: 0, note: ''
+        },
+        {
+          id: 'ec_3', masterId: 'c4', name: 'Thoriq', role: 'Runner', phone: '6281234567804',
+          feeType: 'harian', feeNominal: 350000, defaultDailyFee: 350000, defaultLumpsumFee: 700000, days: 2, hasLoading: true, loadingRate: 100000, adjustment: 50000, note: 'Lembur bongkar'
+        }
+      ]
+    };
+
+    const DEFAULT_HISTORY = [
+      JSON.parse(JSON.stringify(DEFAULT_ACTIVE_EVENT)),
+      {
+        id: 'ev_demo_02',
+        name: 'Product Launch TechCorp',
+        date: '2026-12-18',
+        defaultDays: 1,
+        defaultLoading: 100000,
+        crews: [
+          {
+            id: 'ec_21', masterId: 'c2', name: 'Ivan', role: 'Sound Engineer', phone: '6281234567802',
+            feeType: 'lumpsum', feeNominal: 1000000, defaultDailyFee: 450000, defaultLumpsumFee: 1000000, days: 1, hasLoading: true, loadingRate: 100000, adjustment: 0, note: ''
+          },
+          {
+            id: 'ec_22', masterId: 'c5', name: 'Tiana', role: 'Dokumentasi', phone: '6281234567805',
+            feeType: 'harian', feeNominal: 350000, defaultDailyFee: 350000, defaultLumpsumFee: 800000, days: 1, hasLoading: false, loadingRate: 100000, adjustment: 0, note: ''
+          }
+        ]
+      },
+      {
+        id: 'ev_demo_03',
+        name: 'Annual Summit Jogja',
+        date: '2026-12-10',
+        defaultDays: 2.5,
+        defaultLoading: 150000,
+        crews: [
+          {
+            id: 'ec_31', masterId: 'c6', name: 'Rista', role: 'LO Coordinator', phone: '6281234567806',
+            feeType: 'harian', feeNominal: 400000, defaultDailyFee: 400000, defaultLumpsumFee: 900000, days: 2.5, hasLoading: true, loadingRate: 150000, adjustment: 0, note: ''
+          },
+          {
+            id: 'ec_32', masterId: 'c1', name: 'Beza', role: 'Stage Manager', phone: '6281234567801',
+            feeType: 'lumpsum', feeNominal: 1000000, defaultDailyFee: 450000, defaultLumpsumFee: 1000000, days: 2.5, hasLoading: true, loadingRate: 150000, adjustment: 100000, note: 'Overtime'
+          },
+          {
+            id: 'ec_33', masterId: 'c4', name: 'Thoriq', role: 'Runner', phone: '6281234567804',
+            feeType: 'harian', feeNominal: 350000, defaultDailyFee: 350000, defaultLumpsumFee: 700000, days: 2, hasLoading: true, loadingRate: 150000, adjustment: 0, note: ''
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      masterCrew: [],
+      activeEvent: null,
+      history: [],
+      settingsOpen: true,
+      pickedIds: new Set(),
+      historySelectMode: false,
+      selectedHistoryIds: new Set()
+    };
+
+    // =========================================================================
+    // HELPERS (SAFE FORMATTING & PARSING)
+    // =========================================================================
+    const safeIcons = () => {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {}
+    };
+
+    const formatRp = (num) => {
+      const n = Number(num) || 0;
+      const abs = Math.abs(Math.round(n)).toLocaleString('id-ID');
+      return n < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+    };
+
+    const formatRpShort = (num) => {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      const abs = Math.abs(n);
+      if (abs >= 1000000) return `${sign}Rp ${(abs / 1000000).toFixed(abs % 1000000 === 0 ? 0 : 1).replace('.', ',')}jt`;
+      if (abs >= 1000) return `${sign}Rp ${Math.round(abs / 1000)}rb`;
+      return `${sign}Rp ${abs}`;
+    };
+
+    const formatNumDots = (num, emptyOnZero = false) => {
+      const n = Number(num) || 0;
+      if (n === 0 && emptyOnZero) return '';
+      const sign = n < 0 ? '-' : '';
+      return sign + Math.abs(Math.round(n)).toLocaleString('id-ID');
+    };
+
+    const parseCurrency = (val, allowNegative = false) => {
+      if (val === null || val === undefined) return 0;
+      const s = String(val).trim();
+      const isNeg = allowNegative && s.startsWith('-');
+      const digits = s.replace(/\D/g, '');
+      if (!digits) return 0;
+      const num = parseInt(digits, 10);
+      return isNeg ? -num : num;
+    };
+
+    // In-place currency formatter (NO re-render, keeps cursor active)
+    const formatCurrencyInput = (el, allowNegative = false) => {
+      const raw = el.value;
+      const isNeg = allowNegative && raw.trim().startsWith('-');
+      const digits = raw.replace(/\D/g, '');
+      if (!digits) {
+        el.value = isNeg ? '-' : '';
+        return 0;
+      }
+      const num = parseInt(digits, 10);
+      el.value = (isNeg ? '-' : '') + num.toLocaleString('id-ID');
+      return isNeg ? -num : num;
+    };
+
+    const parseDecimalDays = (val) => {
+      if (val === null || val === undefined) return 0;
+      const cleaned = String(val).replace(',', '.').replace(/[^0-9.]/g, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    };
+
+    const formatDaysDisplay = (val) => {
+      const n = Number(val);
+      if (isNaN(n)) return '1';
+      return String(n).replace('.', ',');
+    };
+
+    const normalizePhone = (phone) => {
+      if (!phone) return '';
+      let clean = String(phone).replace(/\D/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      return clean;
+    };
+
+    const formatDateID = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d)) return iso;
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escapeAttr = (str) => String(str ?? '')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    // Calculations
+    const calcCrewBase = (c) => {
+      const nom = Number(c.feeNominal) || 0;
+      const days = Number(c.days) || 0;
+      return c.feeType === 'harian' ? nom * days : nom;
+    };
+
+    const calcCrewTotal = (c) => {
+      const base = calcCrewBase(c);
+      const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+      const adj = Number(c.adjustment) || 0;
+      return base + load + adj;
+    };
+
+    const getAmountLabel = (c) => {
+      return c.feeType === 'harian'
+        ? `Amount (${formatDaysDisplay(c.days)} Day)`
+        : 'Amount (event)';
+    };
+
+    const calcEventTotals = (ev) => {
+      let harian = 0;
+      let lumpsum = 0;
+      let loading = 0;
+      let extra = 0;
+      let grand = 0;
+      const crews = Array.isArray(ev?.crews) ? ev.crews : [];
+      crews.forEach(c => {
+        const base = calcCrewBase(c);
+        const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+        const adj = Number(c.adjustment) || 0;
+        if (c.feeType === 'harian') harian += base;
+        else lumpsum += base;
+        loading += load;
+        extra += adj;
+        grand += base + load + adj;
+      });
+      return { harian, lumpsum, loading, extra, grand };
+    };
+
+    // Toast & Modal helpers
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      if (type === 'success') {
+        icon.className = 'w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
+        icon.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i>';
+      } else {
+        icon.className = 'w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0';
+        icon.innerHTML = '<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>';
+      }
+      safeIcons();
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function askConfirm(title, desc, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        closeModal('modal-confirm');
+        onOk();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PERSISTENCE (SAFE JSON PARSING)
+    // =========================================================================
+    const persistMaster = () => { try { localStorage.setItem(KEYS.MASTER, JSON.stringify(state.masterCrew)); } catch (e) {} };
+    const persistActive = () => { try { localStorage.setItem(KEYS.ACTIVE, JSON.stringify(state.activeEvent)); } catch (e) {} };
+    const persistHistory = () => { try { localStorage.setItem(KEYS.HISTORY, JSON.stringify(state.history)); } catch (e) {} };
+
+    function loadState() {
+      try {
+        const m = JSON.parse(localStorage.getItem(KEYS.MASTER) || 'null');
+        state.masterCrew = Array.isArray(m) && m.length ? m : JSON.parse(JSON.stringify(DEFAULT_MASTER_CREW));
+      } catch (e) {
+        state.masterCrew = JSON.parse(JSON.stringify(DEFAULT_MASTER_CREW));
+      }
+
+      try {
+        const a = JSON.parse(localStorage.getItem(KEYS.ACTIVE) || 'null');
+        state.activeEvent = a && typeof a === 'object' ? a : JSON.parse(JSON.stringify(DEFAULT_ACTIVE_EVENT));
+      } catch (e) {
+        state.activeEvent = JSON.parse(JSON.stringify(DEFAULT_ACTIVE_EVENT));
+      }
+
+      try {
+        const h = JSON.parse(localStorage.getItem(KEYS.HISTORY) || 'null');
+        state.history = Array.isArray(h) && h.length ? h : JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+      } catch (e) {
+        state.history = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+      }
+    }
+
+    function applyViewMode(mode) {
+      const isWeb = mode === 'web';
+      document.body.classList.toggle('web-view', isWeb);
+      const label = document.getElementById('view-toggle-label');
+      const icon = document.getElementById('view-toggle-icon');
+      if (label) label.textContent = isWeb ? 'Mobile View' : 'Web View';
+      if (icon) {
+        icon.innerHTML = isWeb
+          ? '<i data-lucide="smartphone" class="w-3.5 h-3.5 text-[#FF6B2B]"></i>'
+          : '<i data-lucide="monitor" class="w-3.5 h-3.5 text-[#FF6B2B]"></i>';
+      }
+      safeIcons();
+    }
+
+    function toggleViewMode() {
+      const isWeb = document.body.classList.contains('web-view');
+      const next = isWeb ? 'mobile' : 'web';
+      try { localStorage.setItem(KEYS.VIEW_MODE, next); } catch (e) {}
+      applyViewMode(next);
+    }
+
+    function switchTab(tab) {
+      const tabs = ['hitung', 'crew', 'history'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+
+      const activeNavCls = 'bg-[#FF6B2B] text-white font-bold';
+      const inactiveNavCls = 'text-slate-500 hover:text-slate-800 font-semibold';
+
+      ['history', 'crew'].forEach(t => {
+        const mBtn = document.getElementById(`nav-${t}`);
+        if (mBtn) {
+          mBtn.className = `flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-full text-xs transition ${tab === t ? activeNavCls : inactiveNavCls}`;
+        }
+        const dBtn = document.getElementById(`dtab-${t}`);
+        if (dBtn) {
+          dBtn.className = `px-4 py-1.5 rounded-full text-xs transition ${tab === t ? activeNavCls : inactiveNavCls}`;
+        }
+      });
+
+      if (tab === 'crew') renderMasterCrew();
+      if (tab === 'history') renderHistory();
+      if (tab === 'hitung') {
+        populateEventSettings();
+        renderEventCrews();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      safeIcons();
+    }
+
+    function createNewEvent() {
+      state.activeEvent = {
+        id: 'ev_' + Date.now(),
+        name: 'Event Baru',
+        date: todayISO(),
+        defaultDays: 1,
+        defaultLoading: 100000,
+        crews: []
+      };
+      persistActive();
+      switchTab('hitung');
+      showToast('Event baru dibuat');
+    }
+
+    function populateEventSettings() {
+      const ev = state.activeEvent;
+      if (!ev) return;
+      const elName = document.getElementById('ev-name');
+      const elDate = document.getElementById('ev-date');
+      const elDays = document.getElementById('ev-days');
+      const elLoad = document.getElementById('ev-loading');
+      if (elName) elName.value = ev.name || '';
+      if (elDate) elDate.value = ev.date || todayISO();
+      if (elDays) elDays.value = formatDaysDisplay(ev.defaultDays || 1);
+      if (elLoad) elLoad.value = formatNumDots(ev.defaultLoading || 0);
+      const heroName = document.getElementById('hero-event-name');
+      if (heroName) heroName.textContent = ev.name || 'Event Tanpa Nama';
+      const sumText = document.getElementById('settings-summary-text');
+      if (sumText) sumText.textContent = `${formatDaysDisplay(ev.defaultDays || 1)} hari • Loading ${formatRp(ev.defaultLoading || 0)}`;
+    }
+
+    function toggleSettings() {
+      state.settingsOpen = !state.settingsOpen;
+      const body = document.getElementById('settings-body');
+      const chev = document.getElementById('settings-chevron');
+      if (body) {
+        body.style.maxHeight = state.settingsOpen ? '460px' : '0px';
+        body.style.opacity = state.settingsOpen ? '1' : '0';
+      }
+      if (chev) chev.classList.toggle('rotate-180', state.settingsOpen);
+    }
+
+    function onEventMetaChange() {
+      const ev = state.activeEvent;
+      ev.name = document.getElementById('ev-name').value;
+      ev.date = document.getElementById('ev-date').value;
+      document.getElementById('hero-event-name').textContent = ev.name || 'Event Tanpa Nama';
+      persistActive();
+    }
+
+    function onEventDaysInput(el) {
+      state.activeEvent.defaultDays = parseDecimalDays(el.value);
+      const sumText = document.getElementById('settings-summary-text');
+      if (sumText) sumText.textContent = `${formatDaysDisplay(state.activeEvent.defaultDays)} hari • Loading ${formatRp(state.activeEvent.defaultLoading || 0)}`;
+      persistActive();
+    }
+
+    function onEventLoadingInput(el) {
+      state.activeEvent.defaultLoading = formatCurrencyInput(el, false);
+      const sumText = document.getElementById('settings-summary-text');
+      if (sumText) sumText.textContent = `${formatDaysDisplay(state.activeEvent.defaultDays || 1)} hari • Loading ${formatRp(state.activeEvent.defaultLoading || 0)}`;
+      persistActive();
+    }
+
+    function applyEventDefaultsToAll() {
+      const ev = state.activeEvent;
+      (ev.crews || []).forEach(c => {
+        c.days = Number(ev.defaultDays) || 1;
+        c.loadingRate = Number(ev.defaultLoading) || 0;
+      });
+      persistActive();
+      renderEventCrews();
+      showToast('Hari & Loading diterapkan ke semua kru');
+    }
+
+    function confirmResetEvent() {
+      askConfirm('Reset Event?', 'Kosongkan daftar kru pada event ini?', () => {
+        state.activeEvent.crews = [];
+        persistActive();
+        renderEventCrews();
+        showToast('Daftar kru event direset');
+      });
+    }
+
+    function loadHistoryEvent(id) {
+      const ev = state.history.find(x => x.id === id);
+      if (!ev) return;
+      state.activeEvent = JSON.parse(JSON.stringify(ev));
+      persistActive();
+      switchTab('hitung');
+    }
+
+    function duplicateHistoryEvent(id) {
+      const ev = state.history.find(x => x.id === id);
+      if (!ev) return;
+      const copy = JSON.parse(JSON.stringify(ev));
+      copy.id = 'ev_' + Date.now();
+      copy.name = `${copy.name} (Copy)`;
+      copy.savedAt = new Date().toISOString();
+      state.history.unshift(copy);
+      if (window.fbSaveEvent) window.fbSaveEvent(copy);
+      persistHistory();
+      renderHistory();
+      showToast('Event berhasil diduplikat');
+    }
+
+    function exportCSV() {
+      const ev = state.activeEvent;
+      if (!ev.crews || !ev.crews.length) return showToast('Belum ada kru untuk di-export', 'error');
+      const headers = ['Nama', 'Role', 'Keterangan', 'Tarif', 'Loading', 'Tambahan/Potongan', 'Catatan', 'Total'];
+      const rows = ev.crews.map(c => {
+        const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+        const adj = Number(c.adjustment) || 0;
+        return [c.name, c.role, getAmountLabel(c), c.feeNominal, load, adj, c.note || '', calcCrewTotal(c)]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const t = calcEventTotals(ev);
+      const totalRow = ['GRAND TOTAL', '', '', '', t.loading, t.extra, '', t.grand]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      const csv = '\uFEFF' + [headers.join(','), ...rows, totalRow].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Fee_${(ev.name || 'Event').replace(/\s+/g, '_')}_${ev.date || todayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV berhasil diunduh');
+    }
+
+    function openWARekapModal() {
+      const ev = state.activeEvent;
+      const t = calcEventTotals(ev);
+      const lines = [
+        `📋 *REKAP FEE CREW - SIMPLEMICE*`,
+        `Event: *${ev.name || '-'}*`,
+        `Tanggal: ${formatDateID(ev.date)}`,
+        `──────────────────`
+      ];
+      (ev.crews || []).forEach((c, idx) => {
+        const base = calcCrewBase(c);
+        const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+        const adj = Number(c.adjustment) || 0;
+        let desc = `${getAmountLabel(c)}: ${formatRp(base)}`;
+        if (load > 0) desc += ` + Loading ${formatRp(load)}`;
+        if (adj !== 0) desc += ` ${adj > 0 ? '+' : ''}${formatRp(adj)}`;
+        if (c.note) desc += ` [${c.note}]`;
+        lines.push(`${idx + 1}. *${c.name}* (${c.role}) - ${desc} = *${formatRp(calcCrewTotal(c))}*`);
+      });
+      lines.push(`──────────────────`);
+      lines.push(`💰 *GRAND TOTAL: ${formatRp(t.grand)}*`);
+      document.getElementById('wa-rekap-text').value = lines.join('\n');
+      document.getElementById('modal-wa').classList.remove('hidden');
+      safeIcons();
+    }
+
+    // Callback real-time dari Firebase
+    window.onFirebaseMasterUpdate = (items) => {
+      state.masterCrew = items;
+      persistMaster();
+      renderMasterCrew();
+    };
+    window.onFirebaseEventsUpdate = (items) => {
+      state.history = items;
+      persistHistory();
+      renderHistory();
+    };
+
+    // Direct DOM update of totals (NEVER re-renders input cards!)
+    function updateTotalsDOM() {
+      const ev = state.activeEvent;
+      const t = calcEventTotals(ev);
+      document.getElementById('hero-grand-total').textContent = formatRp(t.grand);
+      document.getElementById('hero-sum-harian').textContent = formatRpShort(t.harian);
+      document.getElementById('hero-sum-lumpsum').textContent = formatRpShort(t.lumpsum);
+      document.getElementById('hero-sum-loading').textContent = formatRpShort(t.loading);
+      document.getElementById('hero-sum-extra').textContent = formatRp(t.extra);
+      document.getElementById('hero-crew-badge').textContent = `${ev.crews.length} Kru`;
+      document.getElementById('event-crew-count').textContent = ev.crews.length;
+    }
+
+    function updateSingleCrewDOM(id) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c) return;
+      const totalEl = document.getElementById(`crew-total-${id}`);
+      if (totalEl) totalEl.textContent = formatRp(calcCrewTotal(c));
+      const subEl = document.getElementById(`crew-sub-${id}`);
+      if (subEl) subEl.textContent = `${formatDaysDisplay(c.days)} hari × ${formatRp(c.feeNominal)} = ${formatRp(calcCrewBase(c))}`;
+      updateTotalsDOM();
+    }
+
+    // =========================================================================
+    // RENDER EVENT CREW CARDS
+    // =========================================================================
+    function renderEventCrews() {
+      const list = document.getElementById('event-crew-list');
+      const empty = document.getElementById('event-crew-empty');
+      const crews = state.activeEvent.crews || [];
+
+      if (crews.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        updateTotalsDOM();
+        safeIcons();
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = crews.map((c, idx) => {
+        const isHarian = c.feeType === 'harian';
+        const badgeClass = isHarian
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-blue-50 text-blue-700 border-blue-200';
+
+        return `
+        <div class="bg-white border border-[#E5E7EB] rounded-3xl p-4 shadow-soft space-y-3">
+          <!-- Card Header -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <h4 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass} shrink-0">${isHarian ? 'Harian' : 'Lumpsum'}</span>
+              </div>
+              <input type="text" value="${escapeAttr(c.role)}" oninput="onCrewText('${c.id}', 'role', this.value)"
+                class="mt-1.5 ml-8 bg-transparent text-xs font-semibold text-slate-500 border-b border-dashed border-slate-200 focus:border-[#FF6B2B] focus:outline-none w-44 py-0.5"
+                title="Edit role khusus event ini" />
+            </div>
+
+            <span id="crew-total-${c.id}" class="text-sm font-extrabold text-[#FF6B2B] bg-orange-50 border border-orange-100 px-3 py-1 rounded-2xl tabular-nums shrink-0">
+              ${formatRp(calcCrewTotal(c))}
+            </span>
+          </div>
+
+          <!-- Fee Type Toggle & Nominal / Days -->
+          <div class="bg-[#F8FAFC] border border-[#E5E7EB]/80 rounded-2xl p-3 space-y-2.5">
+            <div class="inline-flex w-full bg-white border border-[#E5E7EB] rounded-xl p-0.5">
+              <button type="button" onclick="setCrewFeeType('${c.id}', 'harian')"
+                class="flex-1 text-[11px] font-bold py-1.5 rounded-lg transition ${isHarian ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}">
+                Harian
+              </button>
+              <button type="button" onclick="setCrewFeeType('${c.id}', 'lumpsum')"
+                class="flex-1 text-[11px] font-bold py-1.5 rounded-lg transition ${!isHarian ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}">
+                Lumpsum
+              </button>
+            </div>
+
+            <div class="grid ${isHarian ? 'grid-cols-12' : 'grid-cols-1'} gap-2">
+              <div class="${isHarian ? 'col-span-7' : ''}">
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">${isHarian ? 'Tarif / Hari' : 'Nominal Lumpsum'}</label>
+                <div class="relative">
+                  <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">Rp</span>
+                  <input type="text" inputmode="numeric" value="${formatNumDots(c.feeNominal)}"
+                    oninput="onCrewCurrencyInput('${c.id}', 'feeNominal', this, false)"
+                    class="w-full bg-white border border-[#E5E7EB] rounded-xl pl-8 pr-2.5 py-2 text-xs font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+                </div>
+              </div>
+              ${isHarian ? `
+              <div class="col-span-5">
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Jml Hari</label>
+                <input type="text" inputmode="decimal" value="${formatDaysDisplay(c.days)}"
+                  oninput="onCrewDaysInput('${c.id}', this)"
+                  class="w-full bg-white border border-[#E5E7EB] rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+              </div>
+              ` : ''}
+            </div>
+
+            ${isHarian ? `
+            <p id="crew-sub-${c.id}" class="text-[10px] font-semibold text-slate-500 text-right tabular-nums">
+              ${formatDaysDisplay(c.days)} hari × ${formatRp(c.feeNominal)} = ${formatRp(calcCrewBase(c))}
+            </p>
+            ` : ''}
+          </div>
+
+          <!-- Loading & Adjustment -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <label class="col-span-5 flex items-center gap-2 bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl px-2.5 py-2 cursor-pointer select-none">
+              <input type="checkbox" ${c.hasLoading ? 'checked' : ''} onchange="onCrewLoadingToggle('${c.id}', this.checked)"
+                class="w-4 h-4 accent-[#FF6B2B] rounded" />
+              <span class="text-xs font-semibold text-slate-700">Loading</span>
+            </label>
+            <div class="col-span-7 relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">Rp</span>
+              <input type="text" inputmode="numeric" ${!c.hasLoading ? 'disabled' : ''} value="${formatNumDots(c.loadingRate)}"
+                oninput="onCrewCurrencyInput('${c.id}', 'loadingRate', this, false)"
+                class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl pl-8 pr-2.5 py-2 text-xs font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B] ${!c.hasLoading ? 'opacity-40 cursor-not-allowed' : ''}" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-6 relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">Rp</span>
+              <input type="text" inputmode="numeric" value="${formatNumDots(c.adjustment, true)}"
+                oninput="onCrewCurrencyInput('${c.id}', 'adjustment', this, true)" placeholder="+/- Extra"
+                class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl pl-7 pr-2 py-2 text-[11px] font-bold text-slate-900 placeholder-slate-400 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+            </div>
+            <div class="col-span-6">
+              <input type="text" value="${escapeAttr(c.note || '')}" oninput="onCrewText('${c.id}', 'note', this.value)"
+                placeholder="Catatan (opsional)"
+                class="w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl px-2.5 py-2 text-[11px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6B2B]/25 focus:border-[#FF6B2B]" />
+            </div>
+          </div>
+
+          <!-- Footer Buttons -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <button type="button" onclick="removeEventCrew('${c.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 flex items-center gap-1 py-1 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Hapus
+            </button>
+            <button type="button" onclick="sendPersonalWA('${c.id}')" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold px-3 py-1.5 rounded-xl active:scale-95 transition flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              Slip WA
+            </button>
+          </div>
+        </div>
+        `;
+      }).join('');
+
+      updateTotalsDOM();
+      safeIcons();
+    }
+
+    // In-place crew input handlers
+    function onCrewCurrencyInput(id, field, el, allowNegative) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c) return;
+      c[field] = formatCurrencyInput(el, allowNegative);
+      persistActive();
+      updateSingleCrewDOM(id);
+    }
+
+    function onCrewDaysInput(id, el) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c) return;
+      c.days = parseDecimalDays(el.value);
+      persistActive();
+      updateSingleCrewDOM(id);
+    }
+
+    function onCrewText(id, field, val) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c) return;
+      c[field] = val;
+      persistActive();
+    }
+
+    function onCrewLoadingToggle(id, checked) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c) return;
+      c.hasLoading = checked;
+      persistActive();
+      renderEventCrews();
+    }
+
+    function setCrewFeeType(id, feeType) {
+      const c = state.activeEvent.crews.find(x => x.id === id);
+      if (!c || c.feeType === feeType) return;
+      c.feeType = feeType;
+      const master = state.masterCrew.find(m => m.id === c.masterId);
+      if (feeType === 'harian') {
+        c.feeNominal = master ? Number(master.defaultDailyFee) : Number(c.defaultDailyFee || c.feeNominal || 0);
+      } else {
+        c.feeNominal = master ? Number(master.defaultLumpsumFee) : Number(c.defaultLumpsumFee || c.feeNominal || 0);
+      }
+      persistActive();
+      renderEventCrews();
+    }
+
+    function removeEventCrew(id) {
+      state.activeEvent.crews = state.activeEvent.crews.filter(x => x.id !== id);
+      persistActive();
+      renderEventCrews();
+      showToast('Kru dihapus dari event');
+    }
+
+    // =========================================================================
+    // CREW PICKER MODAL
+    // =========================================================================
+    function openPickerModal() {
+      state.pickedIds.clear();
+      document.getElementById('picker-search').value = '';
+      renderPicker();
+      document.getElementById('modal-picker').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function renderPicker() {
+      const q = document.getElementById('picker-search').value.toLowerCase().trim();
+      const existing = new Set(state.activeEvent.crews.map(c => c.masterId));
+      const filtered = state.masterCrew.filter(m =>
+        m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)
+      );
+
+      const list = document.getElementById('picker-list');
+      if (!filtered.length) {
+        list.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Kru tidak ditemukan.</p>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(m => {
+        const inEvent = existing.has(m.id);
+        const checked = state.pickedIds.has(m.id);
+        const isHarian = m.defaultType === 'harian';
+        return `
+        <label class="flex items-center justify-between p-3 rounded-2xl border transition cursor-pointer ${inEvent ? 'bg-slate-50 border-slate-200 opacity-50' : checked ? 'bg-orange-50 border-[#FF6B2B]/50' : 'bg-white border-[#E5E7EB] hover:border-slate-300'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" ${inEvent ? 'disabled checked' : checked ? 'checked' : ''} onchange="togglePick('${m.id}', this.checked)"
+              class="w-4 h-4 accent-[#FF6B2B] rounded" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(m.name)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(m.role)}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-[10px] font-bold text-emerald-600 tabular-nums">H: ${formatRpShort(m.defaultDailyFee)}</p>
+            <p class="text-[10px] font-bold text-blue-600 tabular-nums">L: ${formatRpShort(m.defaultLumpsumFee)}</p>
+            <p class="text-[9px] text-slate-400">${inEvent ? 'Sudah masuk' : isHarian ? 'Default Harian' : 'Default Lumpsum'}</p>
+          </div>
+        </label>
+        `;
+      }).join('');
+
+      document.getElementById('picker-count').textContent = state.pickedIds.size;
+    }
+
+    function togglePick(id, checked) {
+      if (checked) state.pickedIds.add(id);
+      else state.pickedIds.delete(id);
+      document.getElementById('picker-count').textContent = state.pickedIds.size;
+    }
+
+    function confirmAddPickedCrew() {
+      if (state.pickedIds.size === 0) return showToast('Pilih minimal 1 kru', 'error');
+      const ev = state.activeEvent;
+      state.pickedIds.forEach(mid => {
+        const m = state.masterCrew.find(x => x.id === mid);
+        if (!m) return;
+        const type = m.defaultType || 'harian';
+        const daily = Number(m.defaultDailyFee) || 0;
+        const lumpsum = Number(m.defaultLumpsumFee) || 0;
+        ev.crews.push({
+          id: 'ec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          masterId: m.id,
+          name: m.name,
+          role: m.role,
+          phone: m.phone || '',
+          feeType: type,
+          feeNominal: type === 'harian' ? daily : lumpsum,
+          defaultDailyFee: daily,
+          defaultLumpsumFee: lumpsum,
+          days: Number(ev.defaultDays) || 1,
+          hasLoading: true,
+          loadingRate: Number(ev.defaultLoading) || 0,
+          adjustment: 0,
+          note: ''
+        });
+      });
+      persistActive();
+      closeModal('modal-picker');
+      renderEventCrews();
+      showToast(`${state.pickedIds.size} kru ditambahkan ke event`);
+    }
+
+    // =========================================================================
+    // TAB 2: MASTER CREW CRUD
+    // =========================================================================
+    function renderMasterCrew() {
+      const q = document.getElementById('master-search').value.toLowerCase().trim();
+      const filtered = state.masterCrew.filter(m =>
+        m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)
+      );
+      const list = document.getElementById('master-crew-list');
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="bg-white border border-[#E5E7EB] rounded-3xl p-6 text-center text-xs text-slate-400">Kru tidak ditemukan.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(m => {
+        const isHarian = m.defaultType === 'harian';
+        return `
+        <div class="bg-white border border-[#E5E7EB] rounded-3xl p-4 shadow-soft flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-orange-50 border border-orange-100 text-[#FF6B2B] font-extrabold text-sm flex items-center justify-center shrink-0">
+              ${escapeHtml(m.name.slice(0, 2).toUpperCase())}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(m.name)}</p>
+              <p class="text-[11px] font-medium text-slate-500 truncate">${escapeHtml(m.role)}${m.phone ? ' • ' + escapeHtml(m.phone) : ''}</p>
+              <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isHarian ? 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-1 ring-emerald-200/60' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                  Harian: ${formatRp(m.defaultDailyFee)}
+                </span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${!isHarian ? 'bg-blue-50 text-blue-700 border-blue-200 ring-1 ring-blue-200/60' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                  Lumpsum: ${formatRp(m.defaultLumpsumFee)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openMasterModal('${m.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Edit">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="deleteMasterCrew('${m.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        `;
+      }).join('');
+
+      safeIcons();
+    }
+
+    function openMasterModal(editId = null) {
+      document.getElementById('mc-id').value = editId || '';
+      if (editId) {
+        const m = state.masterCrew.find(x => x.id === editId);
+        if (!m) return;
+        document.getElementById('master-modal-title').textContent = 'Edit Data Kru';
+        document.getElementById('mc-name').value = m.name;
+        document.getElementById('mc-role').value = m.role;
+        document.getElementById('mc-phone').value = m.phone || '';
+        document.getElementById('mc-type').value = m.defaultType || 'harian';
+        document.getElementById('mc-fee-daily').value = formatNumDots(m.defaultDailyFee || 0);
+        document.getElementById('mc-fee-lumpsum').value = formatNumDots(m.defaultLumpsumFee || 0);
+      } else {
+        document.getElementById('master-modal-title').textContent = 'Tambah Kru Baru';
+        document.getElementById('mc-name').value = '';
+        document.getElementById('mc-role').value = '';
+        document.getElementById('mc-phone').value = '';
+        document.getElementById('mc-type').value = 'harian';
+        document.getElementById('mc-fee-daily').value = '350.000';
+        document.getElementById('mc-fee-lumpsum').value = '800.000';
+      }
+      document.getElementById('modal-master').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function saveMasterCrew() {
+      const id = document.getElementById('mc-id').value;
+      const name = document.getElementById('mc-name').value.trim();
+      const role = document.getElementById('mc-role').value.trim();
+      const phone = normalizePhone(document.getElementById('mc-phone').value.trim());
+      const defaultType = document.getElementById('mc-type').value;
+      const defaultDailyFee = parseCurrency(document.getElementById('mc-fee-daily').value, false);
+      const defaultLumpsumFee = parseCurrency(document.getElementById('mc-fee-lumpsum').value, false);
+
+      if (!name || !role) return showToast('Nama dan Role wajib diisi', 'error');
+
+      if (id) {
+        const m = state.masterCrew.find(x => x.id === id);
+        if (m) {
+          m.name = name; m.role = role; m.phone = phone;
+          m.defaultType = defaultType;
+          m.defaultDailyFee = defaultDailyFee;
+          m.defaultLumpsumFee = defaultLumpsumFee;
+          if (window.fbSaveMaster) window.fbSaveMaster(m);
+        }
+        showToast('Data kru diperbarui');
+      } else {
+        const newItem = {
+          id: 'c_' + Date.now(),
+          name, role, phone, defaultType, defaultDailyFee, defaultLumpsumFee
+        };
+        state.masterCrew.push(newItem);
+        if (window.fbSaveMaster) window.fbSaveMaster(newItem);
+        showToast('Kru baru ditambahkan');
+      }
+
+      persistMaster();
+      closeModal('modal-master');
+      renderMasterCrew();
+    }
+
+    function deleteMasterCrew(id) {
+      const m = state.masterCrew.find(x => x.id === id);
+      if (!m) return;
+      askConfirm('Hapus Kru?', `Hapus "${m.name}" dari Master Crew?`, () => {
+        state.masterCrew = state.masterCrew.filter(x => x.id !== id);
+        if (window.fbDeleteMaster) window.fbDeleteMaster(id);
+        persistMaster();
+        renderMasterCrew();
+        showToast('Kru dihapus dari Master');
+      });
+    }
+
+    // =========================================================================
+    // TAB 3: RIWAYAT EVENT
+    // =========================================================================
+    function saveCurrentEvent() {
+      const ev = state.activeEvent;
+      if (!ev.name.trim()) {
+        showToast('Isi Nama Event terlebih dahulu', 'error');
+        if (!state.settingsOpen) toggleSettings();
+        return;
+      }
+      const copy = JSON.parse(JSON.stringify(ev));
+      copy.savedAt = new Date().toISOString();
+      const idx = state.history.findIndex(x => x.id === copy.id);
+      if (idx >= 0) state.history[idx] = copy;
+      else state.history.unshift(copy);
+      if (window.fbSaveEvent) window.fbSaveEvent(copy);
+      persistHistory();
+      showToast(`Event "${copy.name}" tersimpan`);
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      const empty = document.getElementById('history-empty');
+      const selectBar = document.getElementById('history-select-bar');
+      const toggleLabel = document.getElementById('btn-toggle-select-label');
+
+      if (selectBar) selectBar.classList.toggle('hidden', !state.historySelectMode);
+      if (toggleLabel) toggleLabel.textContent = state.historySelectMode ? 'Selesai' : 'Pilih';
+
+      if (!state.history.length) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        updateSelectedHistoryUI();
+        safeIcons();
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = state.history.map(ev => {
+        const totals = calcEventTotals(ev);
+        const isSelected = state.selectedHistoryIds.has(ev.id);
+        return `
+        <div class="bg-white border ${state.historySelectMode && isSelected ? 'border-[#FF6B2B] ring-2 ring-[#FF6B2B]/15' : 'border-[#E5E7EB]'} rounded-3xl p-4 shadow-soft space-y-3 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0">
+              ${state.historySelectMode ? `
+              <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleHistorySelection('${ev.id}', this.checked)"
+                class="w-4 h-4 mt-0.5 accent-[#FF6B2B] rounded shrink-0 cursor-pointer" />
+              ` : ''}
+              <div class="min-w-0">
+                <h4 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(ev.name)}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${formatDateID(ev.date)} • ${(ev.crews || []).length} kru</p>
+              </div>
+            </div>
+            <span class="text-sm font-extrabold text-[#FF6B2B] tabular-nums shrink-0">${formatRp(totals.grand)}</span>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="loadHistoryEvent('${ev.id}')" class="flex-1 bg-[#3C4D65] hover:bg-[#2E3D52] text-white text-xs font-bold py-2 rounded-xl transition">
+              Buka / Edit
+            </button>
+            <button type="button" onclick="duplicateHistoryEvent('${ev.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">
+              Duplikat
+            </button>
+            <button type="button" onclick="deleteHistoryEvent('${ev.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        `;
+      }).join('');
+
+      updateSelectedHistoryUI();
+      safeIcons();
+    }
+
+    function toggleHistorySelectMode() {
+      state.historySelectMode = !state.historySelectMode;
+      if (!state.historySelectMode) state.selectedHistoryIds.clear();
+      renderHistory();
+    }
+
+    function toggleHistorySelection(id, checked) {
+      if (checked) state.selectedHistoryIds.add(id);
+      else state.selectedHistoryIds.delete(id);
+      renderHistory();
+    }
+
+    function toggleSelectAllHistory(checked) {
+      state.selectedHistoryIds.clear();
+      if (checked) state.history.forEach(ev => state.selectedHistoryIds.add(ev.id));
+      renderHistory();
+    }
+
+    function updateSelectedHistoryUI() {
+      const countEl = document.getElementById('selected-events-count');
+      if (countEl) countEl.textContent = state.selectedHistoryIds.size;
+      const allEl = document.getElementById('history-select-all');
+      if (allEl) allEl.checked = state.history.length > 0 && state.selectedHistoryIds.size === state.history.length;
+    }
+
+    function getSelectedHistoryEvents() {
+      return state.history.filter(ev => state.selectedHistoryIds.has(ev.id));
+    }
+
+    function exportSelectedEventsCSV() {
+      const selected = getSelectedHistoryEvents();
+      if (!selected.length) return showToast('Pilih minimal 1 event dulu', 'error');
+
+      const headers = ['Event', 'Tanggal', 'Nama', 'Role', 'Keterangan', 'Tarif', 'Loading', 'Tambahan/Potongan', 'Total'];
+      const rows = [];
+      let grandAll = 0;
+
+      selected.forEach(ev => {
+        (ev.crews || []).forEach(c => {
+          const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+          const adj = Number(c.adjustment) || 0;
+          const total = calcCrewTotal(c);
+          grandAll += total;
+          rows.push([
+            ev.name || '-',
+            ev.date || '-',
+            c.name,
+            c.role,
+            getAmountLabel(c),
+            c.feeNominal,
+            load,
+            adj,
+            total
+          ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        });
+      });
+
+      const totalRow = ['GRAND TOTAL', `${selected.length} Event`, '', '', '', '', '', '', grandAll]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows, totalRow].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_${selected.length}_Event_${todayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`${selected.length} event berhasil di-export ke CSV`);
+    }
+
+    function openSelectedEventsWA() {
+      const selected = getSelectedHistoryEvents();
+      if (!selected.length) return showToast('Pilih minimal 1 event dulu', 'error');
+
+      let grandAll = 0;
+      const lines = [
+        `📋 *REKAP GABUNGAN ${selected.length} EVENT - SIMPLEMICE*`,
+        `──────────────────`
+      ];
+
+      selected.forEach((ev, eIdx) => {
+        const t = calcEventTotals(ev);
+        grandAll += t.grand;
+        lines.push(`\n*${eIdx + 1}. ${ev.name || '-'}* (${formatDateID(ev.date)})`);
+        (ev.crews || []).forEach((c, cIdx) => {
+          const base = calcCrewBase(c);
+          const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+          const adj = Number(c.adjustment) || 0;
+          const total = calcCrewTotal(c);
+          let desc = `${getAmountLabel(c)}: ${formatRp(base)}`;
+          if (load > 0) desc += ` + Loading ${formatRp(load)}`;
+          if (adj !== 0) desc += ` ${adj > 0 ? '+' : ''}${formatRp(adj)}`;
+          if (c.note) desc += ` [${c.note}]`;
+          lines.push(`   ${cIdx + 1}. *${c.name}* (${c.role}) - ${desc} = *${formatRp(total)}*`);
+        });
+        lines.push(`   _Subtotal Event: ${formatRp(t.grand)}_`);
+      });
+
+      lines.push(`\n──────────────────`);
+      lines.push(`💰 *GRAND TOTAL (${selected.length} EVENT): ${formatRp(grandAll)}*`);
+      document.getElementById('wa-rekap-text').value = lines.join('\n');
+      document.getElementById('modal-wa').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function copyWARekap() {
+      const ta = document.getElementById('wa-rekap-text');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Rekap WA berhasil disalin!');
+      } catch (e) {
+        showToast('Gagal menyalin teks', 'error');
+      }
+    }
+
+    function deleteHistoryEvent(id) {
+      askConfirm('Hapus Riwayat?', 'Event ini akan dihapus permanen.', () => {
+        state.history = state.history.filter(x => x.id !== id);
+        state.selectedHistoryIds.delete(id);
+        if (window.fbDeleteEvent) window.fbDeleteEvent(id);
+        persistHistory();
+        renderHistory();
+        showToast('Riwayat dihapus');
+      });
+    }
+
+    function sendWARekap() {
+      const text = encodeURIComponent(document.getElementById('wa-rekap-text').value);
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function sendPersonalWA(id) {
+      const ev = state.activeEvent;
+      const c = ev.crews.find(x => x.id === id);
+      if (!c) return;
+      const base = calcCrewBase(c);
+      const load = c.hasLoading ? (Number(c.loadingRate) || 0) : 0;
+      const adj = Number(c.adjustment) || 0;
+      const total = calcCrewTotal(c);
+      const phone = normalizePhone(c.phone);
+
+      const lines = [
+        `Halo *${c.name}* 👋`,
+        `Berikut rincian fee event *${ev.name || '-'}* (${formatDateID(ev.date)}):`,
+        ``,
+        `• Role: ${c.role}`,
+        `• ${getAmountLabel(c)}: ${formatRp(base)}`
+      ];
+      if (load > 0) lines.push(`• Loading: ${formatRp(load)}`);
+      if (adj !== 0) lines.push(`• Tambahan/Potongan: ${adj > 0 ? '+' : ''}${formatRp(adj)}${c.note ? ` (${c.note})` : ''}`);
+      lines.push(``);
+      lines.push(`💰 *TOTAL DITERIMA: ${formatRp(total)}*`);
+      lines.push(``);
+      lines.push(`Terima kasih atas kerja samanya! 🙏`);
+
+      const text = encodeURIComponent(lines.join('\n'));
+      window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      const savedMode = localStorage.getItem(KEYS.VIEW_MODE) || 'mobile';
+      applyViewMode(savedMode);
+      populateEventSettings();
+      renderEventCrews();
+      switchTab('history');
+      safeIcons();
+    });
+  </script>
+</body>
+</html>

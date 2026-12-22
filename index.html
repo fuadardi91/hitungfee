@@ -689,13 +689,6 @@
 
         const masterCol = collection(db, 'artifacts', appId, 'public', 'data', 'masterCrew');
         onSnapshot(masterCol, (snap) => {
-          if (snap.empty) {
-            // Auto-seed data lokal ke Firebase sekali jika masih kosong
-            if (window.getLocalMasterCrew) {
-              window.getLocalMasterCrew().forEach(item => window.fbSaveMaster(item));
-            }
-            return;
-          }
           const items = [];
           snap.forEach(d => items.push(d.data()));
           items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
@@ -708,12 +701,6 @@
         // Real-time Listener: Events
         const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
         onSnapshot(eventsCol, (snap) => {
-          if (snap.empty) {
-            if (window.getLocalEvents) {
-              window.getLocalEvents().forEach(ev => window.fbSaveEvent(ev));
-            }
-            return;
-          }
           const items = [];
           snap.forEach(d => items.push(d.data()));
           items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1005,23 +992,37 @@
     function loadState() {
       try {
         const m = JSON.parse(localStorage.getItem(KEYS.MASTER) || 'null');
-        state.masterCrew = Array.isArray(m) && m.length ? m : JSON.parse(JSON.stringify(DEFAULT_MASTER_CREW));
+        state.masterCrew = Array.isArray(m) ? m : [];
       } catch (e) {
-        state.masterCrew = JSON.parse(JSON.stringify(DEFAULT_MASTER_CREW));
+        state.masterCrew = [];
       }
 
       try {
         const a = JSON.parse(localStorage.getItem(KEYS.ACTIVE) || 'null');
-        state.activeEvent = a && typeof a === 'object' ? a : JSON.parse(JSON.stringify(DEFAULT_ACTIVE_EVENT));
+        state.activeEvent = a && typeof a === 'object' ? a : {
+          id: 'ev_' + Date.now(),
+          name: 'Event Baru',
+          date: todayISO(),
+          defaultDays: 1,
+          defaultLoading: 100000,
+          crews: []
+        };
       } catch (e) {
-        state.activeEvent = JSON.parse(JSON.stringify(DEFAULT_ACTIVE_EVENT));
+        state.activeEvent = {
+          id: 'ev_' + Date.now(),
+          name: 'Event Baru',
+          date: todayISO(),
+          defaultDays: 1,
+          defaultLoading: 100000,
+          crews: []
+        };
       }
 
       try {
         const h = JSON.parse(localStorage.getItem(KEYS.HISTORY) || 'null');
-        state.history = Array.isArray(h) && h.length ? h : JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+        state.history = Array.isArray(h) ? h : [];
       } catch (e) {
-        state.history = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+        state.history = [];
       }
     }
 

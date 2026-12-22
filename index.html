@@ -176,11 +176,17 @@
       </div>
 
       <!-- View Mode Toggle Pill -->
-      <button type="button" onclick="toggleViewMode()" id="view-toggle-btn"
-        class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E5E7EB] text-slate-700 px-3 py-1.5 rounded-full text-[11px] font-bold shadow-sm active:scale-95 transition shrink-0">
-        <span id="view-toggle-icon"><i data-lucide="monitor" class="w-3.5 h-3.5 text-[#FF6B2B]"></i></span>
-        <span id="view-toggle-label">Web View</span>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="fb-status" title="Status Sinkronisasi Cloud" class="inline-flex items-center gap-1 bg-white border border-[#E5E7EB] text-slate-400 px-2 py-1.5 rounded-full text-[10px] font-bold shadow-sm">
+          <span id="fb-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span id="fb-status-text">Lokal</span>
+        </span>
+        <button type="button" onclick="toggleViewMode()" id="view-toggle-btn"
+          class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#E5E7EB] text-slate-700 px-3 py-1.5 rounded-full text-[11px] font-bold shadow-sm active:scale-95 transition shrink-0">
+          <span id="view-toggle-icon"><i data-lucide="monitor" class="w-3.5 h-3.5 text-[#FF6B2B]"></i></span>
+          <span id="view-toggle-label">Web View</span>
+        </button>
+      </div>
     </header>
 
     <!-- Main Scrollable Content -->
@@ -677,27 +683,59 @@
         };
 
         // Real-time Listener: Master Crew
+        const setFbStatus = (online, label) => {
+          const dot = document.getElementById('fb-status-dot');
+          const txt = document.getElementById('fb-status-text');
+          const wrap = document.getElementById('fb-status');
+          if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-500' : 'bg-rose-500'}`;
+          if (txt) txt.textContent = label;
+          if (wrap) wrap.className = `inline-flex items-center gap-1 bg-white border border-[#E5E7EB] px-2 py-1.5 rounded-full text-[10px] font-bold shadow-sm ${online ? 'text-emerald-700' : 'text-rose-600'}`;
+        };
+
+        setFbStatus(true, 'Cloud');
+
         const masterCol = collection(db, 'artifacts', appId, 'public', 'data', 'masterCrew');
         onSnapshot(masterCol, (snap) => {
-          if (snap.empty) return;
+          if (snap.empty) {
+            // Auto-seed data lokal ke Firebase sekali jika masih kosong
+            if (window.getLocalMasterCrew) {
+              window.getLocalMasterCrew().forEach(item => window.fbSaveMaster(item));
+            }
+            return;
+          }
           const items = [];
           snap.forEach(d => items.push(d.data()));
           items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
           window.onFirebaseMasterUpdate && window.onFirebaseMasterUpdate(items);
-        }, (err) => console.error("MasterCrew snapshot error:", err));
+        }, (err) => {
+          console.error("MasterCrew snapshot error:", err);
+          setFbStatus(false, 'Error');
+        });
 
         // Real-time Listener: Events
         const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
         onSnapshot(eventsCol, (snap) => {
-          if (snap.empty) return;
+          if (snap.empty) {
+            if (window.getLocalEvents) {
+              window.getLocalEvents().forEach(ev => window.fbSaveEvent(ev));
+            }
+            return;
+          }
           const items = [];
           snap.forEach(d => items.push(d.data()));
           items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
           window.onFirebaseEventsUpdate && window.onFirebaseEventsUpdate(items);
-        }, (err) => console.error("Events snapshot error:", err));
+        }, (err) => {
+          console.error("Events snapshot error:", err);
+          setFbStatus(false, 'Error');
+        });
 
       } catch (err) {
         console.error("Gagal inisialisasi Firebase:", err);
+        const txt = document.getElementById('fb-status-text');
+        const dot = document.getElementById('fb-status-dot');
+        if (txt) txt.textContent = 'Offline';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
       }
     }
 
@@ -1205,6 +1243,9 @@
     }
 
     // Callback real-time dari Firebase
+    window.getLocalMasterCrew = () => state.masterCrew || [];
+    window.getLocalEvents = () => state.history || [];
+
     window.onFirebaseMasterUpdate = (items) => {
       state.masterCrew = items;
       persistMaster();

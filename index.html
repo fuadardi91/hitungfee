@@ -1011,29 +1011,29 @@
     }
 
 
-    /* Standalone iPhone PWA: dock the floating nav lower.
-       Keep a small clearance while avoiding the oversized bottom gap. */
+    /* iOS 26/27 standalone: do not derive the floating nav position from
+       safe-area-inset-bottom. Some WebKit builds report an oversized inset,
+       which lifts the nav and creates a large visual gap. */
     @media (max-width: 767px) and (display-mode: standalone) {
       #mobile-bottom-nav {
-        bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 48px)) !important;
+        bottom: 8px !important;
       }
-    }
-    /* iOS Safari's legacy standalone mode may not expose display-mode consistently. */
-    @media (max-width: 767px) {
-      body.is-ios-standalone #mobile-bottom-nav {
-        bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 48px)) !important;
-      }
-    }
-
-    /* iOS standalone: keep the transaction actions 12px above the 54px nav.
-       Nav bottom is 8px, so the action bar needs 54 + 8 + 12 = 74px. */
-    @media (max-width: 767px) and (display-mode: standalone) {
       .app-shell:not(.desktop-mode) #tx-mobile-action-bar {
         padding-bottom: 74px !important;
       }
+      .app-shell:not(.desktop-mode) #tx-active-content.tx-actions-docked #tx-mobile-action-bar {
+        padding-bottom: 74px !important;
+      }
     }
+    /* Fallback for iOS standalone detection via the body class. */
     @media (max-width: 767px) {
+      body.is-ios-standalone #mobile-bottom-nav {
+        bottom: 8px !important;
+      }
       body.is-ios-standalone .app-shell:not(.desktop-mode) #tx-mobile-action-bar {
+        padding-bottom: 74px !important;
+      }
+      body.is-ios-standalone .app-shell:not(.desktop-mode) #tx-active-content.tx-actions-docked #tx-mobile-action-bar {
         padding-bottom: 74px !important;
       }
     }
@@ -1750,7 +1750,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "",
+      apiKey: "AIzaSyBdQVj_CwUDrDQKSOmirpGiM6W4sUgd4rE",
       authDomain: "catet-event.firebaseapp.com",
       projectId: "catet-event",
       storageBucket: "catet-event.firebasestorage.app",
